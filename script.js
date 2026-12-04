@@ -3,6 +3,11 @@ const DATABASE_URL =
 
 const GOOGLE_CLIENT_ID = "520871762163-remd41gs8g6u4qootpblmkqobj4l5q24.apps.googleusercontent.com";
 
+const FIREBASE_CONFIG = {
+  apiKey: "YOUR_FIREBASE_API_KEY",
+  projectId: "YOUR_FIREBASE_PROJECT_ID"
+};
+
 const STORAGE_KEYS = {
   USER: "ielts_vocab_pro_user_v3",
   PROGRESS: "ielts_vocab_pro_progress_v3"
@@ -14,7 +19,8 @@ let currentUser = null;
 let userProgress = {
   learnedIds: [],
   myWords: [],
-  quizScore: 0
+  quizScore: 0,
+  updatedAt: 0
 };
 
 // Daily Words State
@@ -98,27 +104,147 @@ function loadUserFromStorage() {
 function loadProgressFromStorage() {
   try {
     const raw = localStorage.getItem(STORAGE_KEYS.PROGRESS);
-    if (!raw) return { learnedIds: [], myWords: [], quizScore: 0 };
+    if (!raw) return { learnedIds: [], myWords: [], quizScore: 0, updatedAt: 0 };
     const parsed = JSON.parse(raw);
     return {
       learnedIds: Array.isArray(parsed.learnedIds) ? parsed.learnedIds : [],
       myWords: Array.isArray(parsed.myWords) ? parsed.myWords : [],
-      quizScore: Number(parsed.quizScore) || 0
+      quizScore: Number(parsed.quizScore) || 0,
+      updatedAt: Number(parsed.updatedAt) || 0
     };
   } catch {
-    return { learnedIds: [], myWords: [], quizScore: 0 };
+    return { learnedIds: [], myWords: [], quizScore: 0, updatedAt: 0 };
+  }
+}
+
+/* ==========================================
+   FIREBASE FIRESTORE CLOUD SYNC
+========================================== */
+function hasFirebaseConfigured() {
+  return (
+    FIREBASE_CONFIG.projectId &&
+    !FIREBASE_CONFIG.projectId.startsWith("YOUR_") &&
+    FIREBASE_CONFIG.apiKey &&
+    !FIREBASE_CONFIG.apiKey.startsWith("YOUR_")
+  );
+}
+
+function getUserDocId() {
+  const email = (currentUser?.email || "").trim().toLowerCase();
+  if (!email) return null;
+  return encodeURIComponent(email);
+}
+
+function getFirestoreDocUrl() {
+  const docId = getUserDocId();
+  if (!docId || !hasFirebaseConfigured()) return null;
+  return `https://firestore.googleapis.com/v1/projects/${FIREBASE_CONFIG.projectId}/databases/(default)/documents/user_progress/${docId}?key=${FIREBASE_CONFIG.apiKey}`;
+}
+
+function mergeProgressData(localProg, cloudProg) {
+  const learnedSet = new Set([
+    ...(Array.isArray(localProg.learnedIds) ? localProg.learnedIds : []),
+    ...(Array.isArray(cloudProg.learnedIds) ? cloudProg.learnedIds : [])
+  ]);
+  const myWordsSet = new Set([
+    ...(Array.isArray(localProg.myWords) ? localProg.myWords : []),
+    ...(Array.isArray(cloudProg.myWords) ? cloudProg.myWords : [])
+  ]);
+
+  return {
+    learnedIds: Array.from(learnedSet),
+    myWords: Array.from(myWordsSet),
+    quizScore: Math.max(Number(localProg.quizScore) || 0, Number(cloudProg.quizScore) || 0),
+    updatedAt: Math.max(Number(localProg.updatedAt) || 0, Number(cloudProg.updatedAt) || 0)
+  };
+}
+
+async function pushProgressToCloud(progObj) {
+  const url = getFirestoreDocUrl();
+  if (!url) return;
+
+  const body = {
+    fields: {
+      email: { stringValue: (currentUser?.email || "").toLowerCase() },
+      nickname: { stringValue: currentUser?.nickname || "" },
+      learnedIds: {
+        arrayValue: {
+          values: (progObj.learnedIds || []).map((id) => ({ stringValue: String(id) }))
+        }
+      },
+      myWords: {
+        arrayValue: {
+          values: (progObj.myWords || []).map((id) => ({ stringValue: String(id) }))
+        }
+      },
+      quizScore: { integerValue: String(Number(progObj.quizScore) || 0) },
+      updatedAt: { integerValue: String(Number(progObj.updatedAt) || Date.now()) }
+    }
+  };
+
+  try {
+    await fetch(url, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body)
+    });
+  } catch (err) {
+    console.warn("Firebase ga yozishda xato:", err);
+  }
+}
+
+async function pullAndSyncCloudProgress() {
+  const url = getFirestoreDocUrl();
+  if (!url) return;
+
+  try {
+    const res = await fetch(url, { cache: "no-store" });
+    if (!res.ok) {
+      if (res.status === 404 && (userProgress.learnedIds.length || userProgress.myWords.length)) {
+        await pushProgressToCloud(userProgress);
+      }
+      return;
+    }
+
+    const doc = await res.json();
+    const f = doc.fields || {};
+    const cloudProg = {
+      learnedIds: (f.learnedIds?.arrayValue?.values || []).map((v) => v.stringValue).filter(Boolean),
+      myWords: (f.myWords?.arrayValue?.values || []).map((v) => v.stringValue).filter(Boolean),
+      quizScore: Number(f.quizScore?.integerValue) || 0,
+      updatedAt: Number(f.updatedAt?.integerValue) || 0
+    };
+
+    const merged = mergeProgressData(userProgress, cloudProg);
+    userProgress = merged;
+    localStorage.setItem(STORAGE_KEYS.PROGRESS, JSON.stringify(userProgress));
+    updateStatsUI();
+
+    if (!dailyWordsScreen.classList.contains("hidden")) {
+      renderDailyWordsScreen();
+    }
+    if (activeSection) {
+      renderSectionModal();
+    }
+
+    await pushProgressToCloud(userProgress);
+  } catch (err) {
+    console.warn("Firebase dan o'qishda xato:", err);
   }
 }
 
 function saveProgressToStorage() {
+  userProgress.updatedAt = Date.now();
   localStorage.setItem(STORAGE_KEYS.PROGRESS, JSON.stringify(userProgress));
   updateStatsUI();
+  pushProgressToCloud(userProgress);
 }
 
 function saveUserToStorage(userObj) {
   localStorage.setItem(STORAGE_KEYS.USER, JSON.stringify(userObj));
   currentUser = userObj;
   applyUserToUI();
+  pullAndSyncCloudProgress();
 }
 
 function decodeJwtPayload(token) {
@@ -149,6 +275,17 @@ function handleGoogleCredentialResponse(response) {
 
   googleConnectedBadge.textContent = `Google ulandi: ${payload.email || payload.name}`;
   googleConnectedBadge.classList.remove("hidden");
+
+  if (payload.email) {
+    const nextUser = {
+      provider: "google",
+      email: payload.email,
+      fullName: payload.name || currentUser?.fullName || "Learner",
+      nickname: sanitizeNickname(nicknameInput.value || currentUser?.nickname || payload.name?.split(" ")[0] || "Learner"),
+      updatedAt: new Date().toISOString()
+    };
+    saveUserToStorage(nextUser);
+  }
 }
 
 function initGoogleSignIn() {
@@ -753,6 +890,8 @@ document.addEventListener("DOMContentLoaded", () => {
 
   if (!currentUser || !currentUser.nickname) {
     openAuthModal(false);
+  } else {
+    pullAndSyncCloudProgress();
   }
 
   loadVocabulary();
