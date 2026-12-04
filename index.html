@@ -1,0 +1,317 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>IELTS Vocabulary</title>
+  <link rel="stylesheet" href="style.css" />
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <script src="https://accounts.google.com/gsi/client" async defer></script>
+</head>
+<body>
+  <div id="homeScreen" class="app-shell">
+    <!-- Top Header -->
+    <header class="top-bar">
+      <div class="brand-wrap">
+        <span class="icon-badge accent-gold" aria-hidden="true">
+          <i data-lucide="sparkles"></i>
+        </span>
+        <h1 class="app-title">IELTS Vocabulary</h1>
+      </div>
+
+      <div class="header-actions">
+        <button type="button" id="profileBtn" class="profile-chip" title="Google profil va Nickname">
+          <i data-lucide="user-round"></i>
+          <span id="profileNicknameText">Nickname</span>
+        </button>
+        <span class="pro-badge">
+          <i data-lucide="award"></i>
+          PRO
+        </span>
+      </div>
+    </header>
+
+    <!-- Greeting -->
+    <section class="greeting-block">
+      <p class="welcome-label">Welcome back,</p>
+      <div class="greeting-row">
+        <h2 id="greetingTitle" class="greeting-title">Ready, Learner?</h2>
+        <button type="button" id="editNicknameBtn" class="icon-btn-ghost" aria-label="Nickname o'zgartirish">
+          <i data-lucide="pencil"></i>
+        </button>
+      </div>
+    </section>
+
+    <!-- Search Section -->
+    <section class="search-section" aria-label="Lug'at qidiruvi">
+      <div class="search-box">
+        <span class="search-leading-icon" aria-hidden="true">
+          <i data-lucide="search"></i>
+        </span>
+        <input
+          type="search"
+          id="searchInput"
+          class="search-input"
+          placeholder="Search IELTS words, Uzbek meaning, topic..."
+          autocomplete="off"
+        />
+        <button type="button" id="clearSearchBtn" class="clear-btn hidden" aria-label="Qidiruvni tozalash">
+          <i data-lucide="x"></i>
+        </button>
+      </div>
+
+      <div id="searchStatus" class="search-status hidden"></div>
+      <div id="searchResults" class="search-results hidden"></div>
+    </section>
+
+    <!-- Study & Practice -->
+    <section class="section-block">
+      <h3 class="section-heading">STUDY &amp; PRACTICE</h3>
+
+      <button type="button" class="feature-wide-card" data-action="smart-review">
+        <div class="tile-icon purple">
+          <i data-lucide="brain"></i>
+        </div>
+        <div class="wide-card-text">
+          <h4>Smart Review</h4>
+          <p>Learned words will come back here right before you forget them</p>
+        </div>
+        <span class="chevron-circle" aria-hidden="true">
+          <i data-lucide="chevron-right"></i>
+        </span>
+      </button>
+
+      <div class="grid-2">
+        <button type="button" class="feature-card" data-action="daily-words">
+          <div class="tile-icon amber">
+            <i data-lucide="book-a"></i>
+          </div>
+          <h4>Daily Words</h4>
+          <p>Learn new words daily</p>
+        </button>
+
+        <button type="button" class="feature-card" data-action="vocab-library">
+          <div class="tile-icon blue">
+            <i data-lucide="library-big"></i>
+          </div>
+          <h4>Vocab Library</h4>
+          <p id="vocabCountLabel">Explore IELTS words</p>
+        </button>
+
+        <button type="button" class="feature-card" data-action="vocabulary-quiz">
+          <div class="tile-icon rose">
+            <i data-lucide="circle-help"></i>
+          </div>
+          <h4>Vocabulary Quiz</h4>
+          <p>Test your recall</p>
+        </button>
+
+        <button type="button" class="feature-card" data-action="learned-words">
+          <div class="tile-icon emerald">
+            <i data-lucide="circle-check-big"></i>
+          </div>
+          <h4>Learned Words</h4>
+          <p id="learnedCountLabel">Review your progress</p>
+        </button>
+      </div>
+
+      <div class="grid-3">
+        <button type="button" class="mini-card" data-action="illustrations">
+          <div class="mini-icon violet">
+            <i data-lucide="image"></i>
+          </div>
+          <span>Illustrations</span>
+        </button>
+
+        <button type="button" class="mini-card" data-action="topic-based">
+          <div class="mini-icon gold">
+            <i data-lucide="layers"></i>
+          </div>
+          <span>Topic-Based</span>
+        </button>
+
+        <button type="button" class="mini-card" data-action="my-words">
+          <div class="mini-icon teal">
+            <i data-lucide="bookmark-check"></i>
+          </div>
+          <span>My Words</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- Clean Progress Card -->
+    <section class="section-block">
+      <h3 class="section-heading">PROGRESS</h3>
+      <div id="progressSummary" class="progress-card">
+        <div class="tile-icon cyan">
+          <i data-lucide="flame"></i>
+        </div>
+        <div>
+          <strong id="progressHeadline">Lug'at bazasi tayyorlanmoqda...</strong>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <!-- Full-Screen Daily Words Screen -->
+  <div id="dailyWordsScreen" class="daily-screen hidden">
+    <div class="daily-container">
+      <header class="daily-topbar">
+        <button type="button" id="dailyBackBtn" class="daily-icon-btn" aria-label="Orqaga">
+          <i data-lucide="chevron-left"></i>
+        </button>
+        <h2 class="daily-header-title">Daily Words</h2>
+        <button type="button" id="dailySaveBookmarkBtn" class="daily-icon-btn" aria-label="My Words ga saqlash">
+          <i data-lucide="book-marked"></i>
+        </button>
+      </header>
+
+      <div class="daily-progress-row">
+        <span class="daily-progress-label">Today's Learned</span>
+        <span id="dailyCounterText" class="daily-progress-count">0 / 10</span>
+      </div>
+
+      <article class="daily-main-card">
+        <div class="daily-word-header">
+          <h3 id="dailyWordTitle" class="daily-word">stony</h3>
+          <p id="dailyPhonetic" class="daily-phonetic">/'stouni/</p>
+          <span id="dailyPosBadge" class="daily-pos-pill">ADJECTIVE</span>
+        </div>
+
+        <!-- Definition -->
+        <div class="daily-sub-block">
+          <div class="daily-block-label">
+            <i data-lucide="info"></i>
+            <span>DEFINITION</span>
+          </div>
+          <div class="daily-def-box">
+            <p id="dailyDefinitionText"></p>
+            <p id="dailyTranslationBox" class="daily-translation hidden"></p>
+          </div>
+        </div>
+
+        <!-- Examples -->
+        <div class="daily-sub-block">
+          <div class="daily-block-label amber-text">
+            <i data-lucide="lightbulb"></i>
+            <span>EXAMPLES</span>
+          </div>
+          <div class="daily-examples-box">
+            <ul id="dailyExamplesList" class="daily-examples-list"></ul>
+            <button type="button" id="dailyMoreExamplesBtn" class="daily-more-btn hidden">
+              <span id="dailyMoreExamplesText">Show more examples</span>
+              <i data-lucide="chevron-down"></i>
+            </button>
+          </div>
+        </div>
+
+        <p id="dailyActionToast" class="daily-toast hidden"></p>
+
+        <!-- Bottom Action Toolbar -->
+        <div class="daily-toolbar">
+          <button type="button" id="dailyListenBtn" class="daily-tool-item blue">
+            <i data-lucide="volume-2"></i>
+            <span>Listen</span>
+          </button>
+          <button type="button" id="dailyPracticeBtn" class="daily-tool-item amber">
+            <i data-lucide="mic"></i>
+            <span>Practice</span>
+          </button>
+          <button type="button" id="dailyLearnedBtn" class="daily-tool-item">
+            <i data-lucide="circle-check"></i>
+            <span>Learned</span>
+          </button>
+          <button type="button" id="dailyTranslateBtn" class="daily-tool-item">
+            <i data-lucide="languages"></i>
+            <span>Translate</span>
+          </button>
+          <button type="button" id="dailyShareBtn" class="daily-tool-item">
+            <i data-lucide="share-2"></i>
+            <span>Share</span>
+          </button>
+        </div>
+      </article>
+
+      <!-- Pagination Dots + Prev/Next -->
+      <div class="daily-nav-footer">
+        <button type="button" id="dailyPrevBtn" class="daily-nav-arrow" aria-label="Oldingi so'z">
+          <i data-lucide="chevron-left"></i>
+        </button>
+        <div id="dailyDots" class="daily-dots"></div>
+        <button type="button" id="dailyNextBtn" class="daily-nav-arrow" aria-label="Keyingi so'z">
+          <i data-lucide="chevron-right"></i>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Google Account & Nickname Modal -->
+  <div id="authModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="authModalTitle">
+    <div class="modal-card">
+      <div class="modal-header">
+        <div class="modal-badge">
+          <i data-lucide="user-plus"></i>
+        </div>
+        <div>
+          <h2 id="authModalTitle">Google hisob va Nickname</h2>
+          <p class="modal-subtitle">Google hisobingizni ulang va nickname tanlang</p>
+        </div>
+      </div>
+
+      <div class="google-auth-box">
+        <div id="googleButtonContainer"></div>
+        <p id="googleSetupHint" class="google-hint hidden"></p>
+        <p id="googleConnectedBadge" class="google-status hidden"></p>
+      </div>
+
+      <form id="authForm" class="auth-form">
+        <label class="field-label" for="googleEmailInput">Google Email</label>
+        <input type="email" id="googleEmailInput" class="text-input" placeholder="Google hisobingizdagi email" required />
+
+        <label class="field-label" for="fullNameInput">Ismingiz</label>
+        <input type="text" id="fullNameInput" class="text-input" placeholder="Ismingizni kiriting" required />
+
+        <label class="field-label" for="nicknameInput">Nickname</label>
+        <input type="text" id="nicknameInput" class="text-input" placeholder="Masalan: Band9Master" maxlength="24" required />
+
+        <div class="preset-nicknames">
+          <span class="preset-label">Tezkor nickname tanlash:</span>
+          <div class="preset-chips" id="presetChips">
+            <button type="button" class="preset-chip" data-nick="Band9Master">Band9Master</button>
+            <button type="button" class="preset-chip" data-nick="LexisPro">LexisPro</button>
+            <button type="button" class="preset-chip" data-nick="VocabAce">VocabAce</button>
+            <button type="button" class="preset-chip" data-nick="ScholarUZ">ScholarUZ</button>
+          </div>
+        </div>
+
+        <p id="authError" class="form-error hidden"></p>
+
+        <div class="modal-actions">
+          <button type="submit" class="btn-primary">
+            <i data-lucide="check"></i>
+            Saqlash
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Other Sections Modal -->
+  <div id="sectionModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="sectionModalTitle">
+    <div class="modal-card modal-card-wide">
+      <div class="section-modal-top">
+        <div>
+          <h2 id="sectionModalTitle">Bo'lim</h2>
+          <p id="sectionModalSubtitle" class="modal-subtitle"></p>
+        </div>
+        <button type="button" id="closeSectionModalBtn" class="icon-btn-ghost" aria-label="Yopish">
+          <i data-lucide="x"></i>
+        </button>
+      </div>
+      <div id="sectionModalBody" class="section-modal-body"></div>
+    </div>
+  </div>
+
+  <script src="script.js"></script>
+</body>
+</html>
